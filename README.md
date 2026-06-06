@@ -1,127 +1,456 @@
-# sap-cxii-tech-ex-01
-Technical Exercise for SAP. 
+# SAP Product Similarity Search
 
-## What is the goal? 
-You are tasked with implementing a product similarity search feature using the given dataset. Given a productâ€™s `unique ID` (uniq_id), your goal is to retrieve a list of `similar products` based on `specific attributes`. As you think and solve the problem below, 
+This project is my solution for the SAP Machine Learning Engineer technical exercise.
 
-### Explain your design decisions and trade-offs
-### Suggested Approaches:
-- Implement approximate nearest neighbors using libraries like FAISS, Annoy, or HNSW
-- Utilize dimensionality reduction techniques (e.g., PCA, t-SNE) before similarity computation
-- Consider caching strategies for frequently accessed products
+The goal is to implement a product similarity search feature using the provided Amazon fashion products dataset. Given a product's unique ID, `uniq_id`, the service returns a list of similar product IDs.
 
-### Multimodal Similarity Search (Optional)
-- Extend the similarity search to incorporate both text and image features, creating a multimodal product recommendation system.
-#### Text-Based Similarity:
-- Extract meaningful features from product descriptions, names, and other text attributes-
-- Use natural language processing techniques to capture semantic similarity between products
-- Implement techniques like TF-IDF, word embeddings, or transformer-based embeddings
-  
-#### Image-Based Similarity:
-- For products with available image URLs, download and process the images
-- Extract visual features using pre-trained convolutional neural networks (e.g., ResNet, EfficientNet)
-- Calculate visual similarity between products
+The solution includes:
 
-### Combined Approach:
-- Develop a method to combine text-based and image-based similarity scores
-- Allow configurable weighting between different similarity components
-- Implement a fallback mechanism when certain features are unavailable.
+- A product similarity engine
+- A FastAPI microservice
+- Automated tests
+- Docker support
+- Kubernetes deployment manifests
+- Dataset inspection script
+- Clear design decisions and trade-offs
 
---- 
+---
 
-## Part 1: Similarity Search Function
+## API Endpoint
 
-Write a function called `find_similar_products` that takes in the following parameters:
+The main endpoint is:
 
-```python
-def find_similar_products(product_id: str, num_similar: int) -> List[str]:
-    pass
+```text
+GET /find_similar_products?product_id=<uniq_id>&num_similar=<number>
 ```
 
-The function should return a list of num_similar product IDs that are most similar to the given product_id. 
-The similarity between products should be determined based on the following attributes: `brand, color, price, image, sales_price, weight, and rating` NOTE You can dedcide if you also want to use other attributes in the dataset.
-You should consider the following requirements while implementing the function:
- - The function should first retrieve the attributes `(brand, sales_price, weight, rating, .. all others you pick)` of the product identified by the given `product_id`.
- - The function should then compare these attributes with all other products in the dataset.
- - Calculate a similarity score between the given product and each other product using a suitable similarity measure `(e.g., Euclidean distance, cosine similarity, etc.)`.
- - Sort the products based on their similarity scores in descending order.
- - Return a `list of num_similar product IDs` that are most similar to the given `product_id`.
-   
-### Here is the sample code
+Example:
 
-```python
-import pandas as pd
-from sklearn.metrics.pairwise import cosine_similarity
-from typing import List
-
-# Assume df is already loaded with the dataset
-## You could write a better data loader for this as well, and find an alternative to pandas.
-df = pd.read_json('data/marketing_sample_for_amazon_com-amazon_fashion_products__20200201_20200430__30k_data.ldjson', lines=True)
-
-def find_similar_products(product_id: str, num_similar: int) -> List[str]:
-    pass
-
-## This is a sample stub you can chose the datastructures you deem important.
-def calculate_similarity():
-    pass
+```text
+GET /find_similar_products?product_id=26d41bdc1495de290bc8e6062d927729&num_similar=5
 ```
 
-## Note:
-  - If multiple products have the same similarity score, the tie-breaker can be based on any attribute (e.g., sales_price or rating).
+Example response:
 
-- ### Assumptions: 
-  - You can assume that the given `product_id` will exist in the dataset.
-  - You can use the provided DataFrame df to access the dataset.
-  - Please write the code for the `find_similar_products` function and any additional helper functions you might need, as included in the sample above.
-
-## Part 2: Microservice Implementation
-- `Required`: Write a microservice with an endpoint `GET /find_similar_products` which takes two request params(`product_id`, `num_similar`) and returns the result. Use FastAPI for the web app.
-  - You can read about [FastAPI](https://fastapi.tiangolo.com/)
-- `Required`: Make the image to be deployable on kubernetes with the sample given for the `Dockerfile`
-  - You can read about [Docker](https://docs.docker.com/)
-  - `Optional`: You don't have to do it on, but if you have experience you can deploy on your local cluster however you want. [Kubernetes](https://kubernetes.io/)
-  
-### Sample Code for FastAPI: 
-```python
-from fastapi import FastAPI, HTTPException
-from typing import List
-
-app = FastAPI()
-
-@app.get("/find_similar_products")
-def get_similar_products(product_id: str, num_similar: int) -> List[str]:
-    try:
-        ## You can implement it differently.
-        similar_products = find_similar_products(product_id, num_similar)
-        return similar_products
-    except Exception as e:
-        raise e ## Enhance this error case with different HTTP Error Codes.
-
-if __name__ == "__main__":
-    import uvicorn
-    uvicorn.run(app, host="0.0.0.0", port=8000)
+```json
+[
+  "4188c32471f46876ed222dfcae360791",
+  "11854fbb04ca718188f2c9f525268536",
+  "4ab84077677d8a7d652d5db8d7d6f8a7",
+  "38173167c32ca8831be84b7a05e7cc01",
+  "1ac65c77e5bd1bfed094f99235ed68cb"
+]
 ```
 
-## Bonus - Part 3: Optimization Problem with Vector Searches (Bonus)
-- You are tasked with optimizing the similarity search function to handle large datasets efficiently using vector searches. 
-- Implement this using any similarity search alogrithm avaiable on hugging face or even OSS papers for faster nearest neighbor search.
-- You should reference the paper and algorithms you use, and you should be able to explain why you chose this implementation.
+A health check endpoint is also provided:
 
+```text
+GET /health
+```
 
-## Extra How to Help? 
-## Amazon Dataset for Apparel: 
-- You will be working with the `2020` Amazon data below: 
-Ref: [Kaggle](https://www.kaggle.com/datasets/promptcloud/amazon-fashion-products-2020)
-- Download and unzip the file on local (if you don't have a kaggle account we have checked in the file under `data`) 
-- Unzip and you should have a file in `ldjson` format.
-- For data exploration look at all the attributes that are avaialbe to you. 
-  - `cd data; unzip archive.zip` 
-```bash
+Example response:
+
+```json
+{
+  "status": "ok"
+}
+```
+
+---
+
+## Project Structure
+
+```text
 .
-â”œâ”€â”€ archive.zip
-â””â”€â”€ marketing_sample_for_amazon_com-amazon_fashion_products__20200201_20200430__30k_data.ldjson
-
-1 directory, 2 files
++-- app/
+¦   +-- __init__.py
+¦   +-- data_loader.py
+¦   +-- main.py
+¦   +-- recommender.py
++-- data/
+¦   +-- archive.zip
+¦   +-- marketing_sample_for_amazon_com-amazon_fashion_products__20200201_20200430__30k_data.ldjson
++-- k8s/
+¦   +-- deployment.yaml
+¦   +-- service.yaml
++-- tests/
+¦   +-- test_api.py
+¦   +-- test_recommender.py
++-- .dockerignore
++-- Dockerfile
++-- inspect_data.py
++-- pytest.ini
++-- README.md
++-- requirements.txt
 ```
 
+---
 
+## Dataset
+
+The project uses the provided Amazon fashion products dataset.
+
+The original dataset archive is located at:
+
+```text
+data/archive.zip
+```
+
+After extraction, the expected dataset file is:
+
+```text
+data/marketing_sample_for_amazon_com-amazon_fashion_products__20200201_20200430__30k_data.ldjson
+```
+
+The repository includes a small inspection script:
+
+```text
+inspect_data.py
+```
+
+This script was used to explore the dataset schema, confirm the available columns, and identify the correct fields for similarity search.
+
+Run it with:
+
+```bash
+python inspect_data.py
+```
+
+The dataset contains 30,000 product records and includes columns such as:
+
+- `uniq_id`
+- `product_name`
+- `brand`
+- `sales_price`
+- `weight`
+- `rating`
+- `colour`
+- `meta_keywords`
+- `image_urls__small`
+- `medium`
+- `large`
+
+One important observation is that the dataset uses the column name `colour`, not `color`.
+
+---
+
+## Similarity Search Approach
+
+Each product is represented as a hybrid feature vector built from structured, numeric, categorical, text, and image-availability features.
+
+The implementation uses the following features:
+
+| Feature | Type | Usage |
+|---|---|---|
+| `brand` | Categorical | Encoded using one-hot encoding |
+| `colour` | Categorical | Encoded using one-hot encoding |
+| `sales_price` | Numeric | Cleaned, imputed, and scaled |
+| `weight` | Numeric | Cleaned, imputed, and scaled |
+| `rating` | Numeric | Cleaned, imputed, and scaled |
+| `product_name` | Text | Encoded using TF-IDF |
+| `meta_keywords` | Text | Encoded using TF-IDF |
+| Image availability | Binary | Indicates whether image URLs exist |
+
+The final product representation combines:
+
+1. Structured product attributes
+2. Text-based product information
+3. Image availability signal
+
+Cosine similarity is then used to compare the query product against all other products.
+
+---
+
+## Why Cosine Similarity?
+
+Cosine similarity is suitable for this problem because the final feature matrix contains sparse high-dimensional features from one-hot encoding and TF-IDF.
+
+It is also:
+
+- Simple to understand
+- Deterministic
+- Easy to debug
+- Appropriate for a dataset of around 30,000 products
+- A strong baseline before moving to approximate nearest-neighbor methods
+
+---
+
+## Design Decisions
+
+### 1. Use of `colour` instead of `color`
+
+The assignment mentions `color`, but the actual dataset column is named `colour`. The implementation uses the real dataset column.
+
+### 2. Use of `sales_price` as the price feature
+
+The dataset does not contain a direct `price` column. It contains `sales_price`, so this was used as the main price-related feature.
+
+### 3. Robust numeric parsing
+
+Numeric fields may contain missing values or inconsistent formatting. A helper function converts values into floats where possible and returns missing values otherwise.
+
+### 4. Missing-value handling
+
+Missing numeric values are imputed using the median.
+
+Missing categorical values are replaced with `"unknown"`.
+
+Missing text values are replaced with empty strings.
+
+### 5. Text features
+
+The product name and meta keywords are useful signals for product similarity. TF-IDF was chosen because it is lightweight, explainable, and works well as a baseline for product search.
+
+### 6. Image handling
+
+The baseline implementation does not download and process images. Instead, it uses image availability as a binary signal.
+
+A more advanced multimodal solution could download product images and extract visual embeddings using a pretrained CNN or vision transformer.
+
+### 7. Sparse matrix representation
+
+The implementation uses sparse matrices because one-hot and TF-IDF features can create high-dimensional feature spaces. Sparse matrices reduce memory usage compared to dense arrays.
+
+---
+
+## Trade-offs
+
+The current implementation performs exact similarity search by comparing the query product with all other products.
+
+For the provided dataset size of 30,000 records, this is acceptable and keeps the solution simple and explainable.
+
+However, exact search has a query-time complexity of approximately O(N), where N is the number of products. For a much larger catalog, this approach may become slower.
+
+A production-scale version could improve performance using:
+
+- FAISS
+- Annoy
+- HNSW
+- Cached recommendations for frequently requested products
+- Precomputed nearest neighbors
+- Batch vector indexing
+
+---
+
+## Possible Future Improvements
+
+### Approximate Nearest Neighbor Search
+
+For larger datasets, the similarity search could be optimized using approximate nearest-neighbor algorithms.
+
+Possible options include:
+
+- FAISS for efficient vector similarity search
+- HNSW for graph-based approximate nearest-neighbor search
+- Annoy for memory-efficient approximate search
+
+### Multimodal Similarity
+
+The current solution uses structured and text features, plus a binary image-availability signal.
+
+A future multimodal version could:
+
+1. Download product images
+2. Extract image embeddings using a pretrained model such as ResNet or EfficientNet
+3. Extract text embeddings using a transformer model
+4. Combine structured, text, and image similarity scores using configurable weights
+
+### Caching
+
+For frequently requested products, the top similar products could be cached to reduce repeated computation.
+
+---
+
+## Setup
+
+Create and activate a virtual environment.
+
+On Windows PowerShell:
+
+```powershell
+py -3.11 -m venv .venv
+.venv\Scripts\Activate.ps1
+```
+
+If PowerShell blocks script activation, run:
+
+```powershell
+Set-ExecutionPolicy -ExecutionPolicy RemoteSigned -Scope Process
+.venv\Scripts\Activate.ps1
+```
+
+Install dependencies:
+
+```bash
+pip install -r requirements.txt
+```
+
+---
+
+## Prepare the Dataset
+
+If the dataset is still zipped, extract it:
+
+```powershell
+Expand-Archive -Path data\archive.zip -DestinationPath data -Force
+```
+
+Expected dataset file:
+
+```text
+data/marketing_sample_for_amazon_com-amazon_fashion_products__20200201_20200430__30k_data.ldjson
+```
+
+The application also handles extraction automatically if `archive.zip` exists and the `.ldjson` file is missing.
+
+---
+
+## Run the API Locally
+
+Start the FastAPI server:
+
+```bash
+uvicorn app.main:app --reload
+```
+
+Open the interactive API documentation:
+
+```text
+http://127.0.0.1:8000/docs
+```
+
+Test the health endpoint:
+
+```text
+http://127.0.0.1:8000/health
+```
+
+Test the similarity endpoint:
+
+```text
+http://127.0.0.1:8000/find_similar_products?product_id=26d41bdc1495de290bc8e6062d927729&num_similar=5
+```
+
+---
+
+## Run Tests
+
+Run the automated tests:
+
+```bash
+pytest
+```
+
+Current result:
+
+```text
+10 passed
+```
+
+The tests cover:
+
+- Health endpoint
+- Valid similarity endpoint response
+- Invalid product ID handling
+- Missing query parameter handling
+- Invalid `num_similar` values
+- Recommender output length
+- Ensuring the query product is not returned
+- Recommender error handling
+
+---
+
+## Docker
+
+Build the Docker image:
+
+```bash
+docker build -t product-similarity-api .
+```
+
+Run the container:
+
+```bash
+docker run -p 8000:8000 product-similarity-api
+```
+
+Then open:
+
+```text
+http://127.0.0.1:8000/docs
+```
+
+---
+
+## Kubernetes
+
+Kubernetes manifests are provided under:
+
+```text
+k8s/
+```
+
+Apply them with:
+
+```bash
+kubectl apply -f k8s/
+```
+
+If running locally, port-forward the service:
+
+```bash
+kubectl port-forward service/product-similarity-service 8000:80
+```
+
+Then test:
+
+```text
+http://127.0.0.1:8000/health
+```
+
+---
+
+## API Error Handling
+
+The API handles common error cases:
+
+| Case | Status Code |
+|---|---|
+| Product ID does not exist | 404 |
+| Missing product ID | 422 |
+| `num_similar` less than 1 | 422 |
+| `num_similar` greater than 100 | 422 |
+| Engine not ready | 503 |
+| Unexpected server error | 500 |
+
+---
+
+## Main Files
+
+### `app/data_loader.py`
+
+Responsible for locating, extracting, and loading the dataset.
+
+### `app/recommender.py`
+
+Contains the `ProductSimilarityEngine` class and the `find_similar_products` logic.
+
+### `app/main.py`
+
+Defines the FastAPI application and exposes the API endpoints.
+
+### `tests/`
+
+Contains automated tests for both the API and recommender logic.
+
+### `k8s/`
+
+Contains Kubernetes deployment and service manifests.
+
+---
+
+## Final Notes
+
+This solution prioritizes correctness, clarity, and explainability.
+
+The baseline exact similarity search is appropriate for the provided dataset size and is easy to reason about. For larger production-scale use cases, the similarity computation could be replaced or supplemented with approximate nearest-neighbor indexing and caching.
